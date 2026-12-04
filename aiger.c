@@ -2228,6 +2228,12 @@ aiger_read_header (aiger * public, aiger_reader * reader)
 	  if (error)
 	    return error;
 
+	  /* the terminating new line was already read */
+	  if (reset > 1 && reset != lit)
+	    return aiger_error_uu (private,
+				   "line %u: literal %u is not a valid reset",
+				   reader->lineno - 1, reset);
+
 	  aiger_add_reset (public, lit, reset);
 	}
     }
