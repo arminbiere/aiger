@@ -37,6 +37,7 @@ static struct aiger *output_model;
 static unsigned num_new_outputs;
 static unsigned *new_outputs;
 static char *kept;
+static char *visited;
 
 static void die(const char *, ...) __attribute__((format(printf, 1, 2)));
 static void msg(const char *, ...) __attribute__((format(printf, 1, 2)));
@@ -76,7 +77,7 @@ static void traverse_rest(unsigned lit) {
 }
 
 static void add_new_output(unsigned lit) {
-  assert(num_new_outputs <= input_model->maxvar);
+  assert(num_new_outputs < 2 * ((size_t) input_model->maxvar + 1));
   new_outputs[num_new_outputs++] = lit;
 }
 
@@ -99,6 +100,9 @@ static int is_xor(aiger_and *and) {
 }
 
 static void traverse_top(unsigned lit) {
+  if (visited[lit])
+    return;
+  visited[lit] = 1;
   if (lit < 2)
     add_new_output(lit);
   else if (aiger_is_input(input_model, lit))
@@ -191,7 +195,8 @@ int main(int argc, char **argv) {
     kept[idx] = 1;
   }
 
-  new_outputs = calloc(input_model->maxvar + 1, sizeof *new_outputs);
+  new_outputs = calloc(2 * ((size_t) input_model->maxvar + 1), sizeof *new_outputs);
+  visited = calloc(2 * ((size_t) input_model->maxvar + 1), 1);
   for (unsigned i = 0; i != input_model->num_outputs; i++) {
     aiger_symbol *output = input_model->outputs + i;
     traverse_top(output->lit);
@@ -235,6 +240,7 @@ int main(int argc, char **argv) {
 
   aiger_reset(output_model);
   free(new_outputs);
+  free(visited);
   free(kept);
 
   return 0;
