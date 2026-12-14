@@ -1937,7 +1937,7 @@ readString (FILE *
     {
       if (!fgets (BuffLine, MAXLENGTH, fp))
 	return (NULL);
-      BuffLine[strlen (BuffLine) - 1] = '\0';
+      BuffLine[strcspn (BuffLine, "\n")] = '\0';
       CurPos = strtok (BuffLine, " \t");
       if (CurPos && CurPos[0] == '#')
 	CurPos = (char *) NULL;
@@ -1980,9 +1980,8 @@ readList (FILE * fp /* pointer to the file from which the list is read */ ,
 {
   char *savestring;
   int length;
-  char *stack[8192];
-  char **list;
-  int i, count = 0;
+  char **list = NULL;
+  int size = 0, count = 0;
 
   while (CurPos)
     {
@@ -1993,7 +1992,7 @@ readList (FILE * fp /* pointer to the file from which the list is read */ ,
 	    {
 	      if (!fgets (BuffLine, MAXLENGTH, fp))
 		return (NULL);
-	      BuffLine[strlen (BuffLine) - 1] = '\0';
+	      BuffLine[strcspn (BuffLine, "\n")] = '\0';
 	      CurPos = strtok (BuffLine, " \t");
 	    }
 	}
@@ -2002,13 +2001,19 @@ readList (FILE * fp /* pointer to the file from which the list is read */ ,
       if (savestring == NULL)
 	return (NULL);
       strcpy (savestring, CurPos);
-      stack[count] = savestring;
+      if (count == size)
+	{
+	  size = size ? 2 * size : 16;
+	  list = REALLOC (char *, list, size);
+	  if (list == NULL)
+	    return (NULL);
+	}
+      list[count] = savestring;
       count++;
       CurPos = strtok (NULL, " \t");
     }
-  list = ALLOC (char *, count);
-  for (i = 0; i < count; i++)
-    list[i] = stack[i];
+  if (list == NULL)
+    list = ALLOC (char *, 1);
   *n = count;
   return (list);
 
