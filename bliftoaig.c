@@ -918,7 +918,7 @@ st_foreach (st_table * table, ST_PFSR func, char *arg)
 int
 st_strhash (char *string, int modulus)
 {
-  int val = 0;
+  unsigned val = 0;
   int c;
 
   while ((c = *string++) != '\0')
@@ -926,7 +926,7 @@ st_strhash (char *string, int modulus)
       val = val * 997 + c;
     }
 
-  return ((val < 0) ? -val : val) % modulus;
+  return val % (unsigned) modulus;
 
 }				/* st_strhash */
 
